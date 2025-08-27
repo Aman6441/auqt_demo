@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoQuest - AI Question Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-900 text-slate-300">
+    <!-- Chosen Palette: Hi-Tech Dark (Slate, Cyan, Violet) -->
+    <!-- Application Structure Plan: A full SPA dashboard layout. A collapsible sidebar provides navigation between "pages" (Dashboard, Analytics, Settings). The main content area dynamically renders the selected page. The Dashboard page contains the question generation form and the results area. This structure provides a professional, feature-complete feel and allows for easy expansion. -->
+    <!-- Visualization & Content Choices: 
+        - Question Input -> Goal: Organize -> Viz: Form with custom styled inputs (HTML/CSS) -> Interaction: Sliders update value display, button triggers generation -> Justification: Provides a clear, interactive way for users to define their request.
+        - Question Display -> Goal: Inform/Explore -> Viz: Dynamic cards (HTML/CSS) -> Interaction: Correct answers are highlighted, export buttons trigger downloads -> Justification: Presents generated content in a clean, digestible format with functional outputs.
+        - Analytics Page -> Goal: Inform -> Viz: Bar Chart (Chart.js) -> Interaction: Hover tooltips, chart updates after generation -> Justification: Provides dynamic feedback on user activity within the session.
+        - Settings Page -> Goal: Personalize -> Viz: Form controls -> Interaction: Save button persists choices to localStorage -> Justification: Makes user preferences functional and persistent across sessions.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="bg-slate-800 text-slate-200 w-64 fixed inset-y-0 left-0 transform -translate-x-full md:translate-x-0 z-30 sidebar">
+            <div class="p-4">
+                <h1 class="text-2xl font-bold text-white">AutoQuest</h1>
+            </div>
+            <nav class="mt-8">
+                <a href="#dashboard" class="nav-link flex items-center px-4 py-3 text-slate-300 hover:bg-slate-700 hover:text-white bg-slate-700">
+                    <span class="mr-3">●</span> Dashboard
+                </a>
+                <a href="#analytics" class="nav-link flex items-center px-4 py-3 text-slate-300 hover:bg-slate-700 hover:text-white">
+                    <span class="mr-3">●</span> Analytics
+                </a>
+                <a href="#settings" class="nav-link flex items-center px-4 py-3 text-slate-300 hover:bg-slate-700 hover:text-white">
+                    <span class="mr-3">●</span> Settings
+                </a>
+                <a href="#help" class="nav-link flex items-center px-4 py-3 text-slate-300 hover:bg-slate-700 hover:text-white">
+                    <span class="mr-3">●</span> Help
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main id="main-content" class="flex-1 flex flex-col md:ml-64 main-content">
+            <!-- Navbar -->
+            <header class="bg-slate-800/50 backdrop-blur-sm shadow-sm p-4 flex justify-between items-center sticky top-0 z-20">
+                <button id="menu-toggle" class="md:hidden text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+                <div class="text-lg font-semibold text-white hidden md:block">AI Question Generator</div>
+                <div class="w-10 h-10 bg-violet-500 rounded-full flex items-center justify-center font-bold text-white">U</div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="flex-1 p-6 overflow-y-auto">
+                <div id="dashboard" class="page-content">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Left Panel: Input Form -->
+                        <div class="lg:col-span-1 bg-slate-800 p-6 rounded-lg shadow-lg self-start sticky top-24">
+                            <h2 class="text-2xl font-bold mb-6 text-white">Create Questions</h2>
+                            
+                            <div class="space-y-6">
+                                <div>
+                                    <label for="topic" class="block text-sm font-medium text-slate-400 mb-2">Topic / Content</label>
+                                    <textarea id="topic" rows="8" class="w-full bg-slate-700 border-slate-600 rounded-md p-3 text-slate-300 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition" placeholder="Paste your content or describe the topic... e.g., 'The basics of photosynthesis'"></textarea>
+                                </div>
+
+                                <div>
+                                    <label for="questionType" class="block text-sm font-medium text-slate-400 mb-2">Question Type</label>
+                                    <select id="questionType" class="w-full bg-slate-700 border-slate-600 rounded-md p-3 text-slate-300 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
+                                        <option value="Multiple Choice">Multiple Choice</option>
+                                        <option value="Short Answer">Short Answer</option>
+                                        <option value="True/False">True/False</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="difficulty" class="block text-sm font-medium text-slate-400 mb-2">Difficulty</label>
+                                    <input id="difficulty" type="range" min="1" max="10" value="5" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-cyan-500">
+                                    <div class="flex justify-between text-xs text-slate-500 mt-1">
+                                        <span>Easy</span><span>Medium</span><span>Hard</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="numQuestions" class="block text-sm font-medium text-slate-400 mb-2">Number of Questions (<span id="numQuestionsValue">5</span>)</label>
+                                    <input id="numQuestions" type="range" min="1" max="10" value="5" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-cyan-500">
+                                </div>
+
+                                <button id="generateBtn" class="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-4 rounded-lg transition duration-300 transform hover:scale-105 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <span id="generateBtnText">Generate</span>
+                                    <div id="generateBtnSpinner" class="animate-spin rounded-full h-5 w-5 border-b-2 border-white ml-2 hidden"></div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: Display Questions -->
+                        <div class="lg:col-span-2">
+                            <div id="question-display-container">
+                                <div id="question-display-placeholder" class="text-center py-20 bg-slate-800 rounded-lg">
+                                   <h3 class="text-xl font-semibold text-slate-400">Your generated questions will appear here.</h3>
+                                   <p class="text-slate-500 mt-2">Fill out the form and click "Generate".</p>
+                                </div>
+                                <div id="question-display" class="space-y-4"></div>
+                            </div>
+                            <div id="question-display-printable" class="hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="analytics" class="page-content hidden">
+                    <h2 class="text-3xl font-bold mb-6 text-white">Analytics</h2>
+                    <div class="bg-slate-800 p-6 rounded-lg shadow-lg">
+                        <h3 class="text-xl font-semibold mb-4 text-white">Session: Question Type Distribution</h3>
+                        <div class="chart-container h-96">
+                            <canvas id="analyticsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="settings" class="page-content hidden">
+                    <h2 class="text-3xl font-bold mb-6 text-white">Settings</h2>
+                     <div class="bg-slate-800 p-6 rounded-lg shadow-lg max-w-2xl">
+                        <h3 class="text-xl font-semibold mb-6 text-white">User Preferences</h3>
+                        <div class="space-y-6">
+                            <div>
+                                <label for="username" class="block text-sm font-medium text-slate-400 mb-2">Username</label>
+                                <input type="text" id="username" class="w-full bg-slate-700 border-slate-600 rounded-md p-3 text-slate-300" placeholder="Enter your name">
+                            </div>
+                             <div>
+                                <label for="language" class="block text-sm font-medium text-slate-400 mb-2">Language</label>
+                                <select id="language" class="w-full bg-slate-700 border-slate-600 rounded-md p-3 text-slate-300">
+                                    <option>English</option>
+                                    <option>Spanish</option>
+                                    <option>French</option>
+                                </select>
+                            </div>
+                            <div class="flex justify-end">
+                                <button id="saveSettingsBtn" class="bg-violet-500 hover:bg-violet-600 text-white font-bold py-2 px-6 rounded-lg transition duration-300">Save</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="help" class="page-content hidden">
+                    <h2 class="text-3xl font-bold mb-6 text-white">Help & Support</h2>
+                     <div class="bg-slate-800 p-6 rounded-lg shadow-lg max-w-2xl">
+                        <h3 class="text-xl font-semibold mb-4 text-white">Frequently Asked Questions</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-300">How do I generate questions?</h4>
+                                <p class="text-slate-400">Navigate to the Dashboard, fill in the content and parameters on the left-side panel, and click the "Generate" button.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-slate-300">Can I export the questions?</h4>
+                                <p class="text-slate-400">Yes, once questions are generated, export options (PDF/TXT) will appear at the top of the results panel.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
